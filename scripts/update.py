@@ -117,17 +117,18 @@ def temps(wk):
     return res
 
 
-def trends(wk):
-    """10주·40주 평균(약 50일·200일)으로 본 흐름: 1 상승, 0 정체, -1 하락."""
-    p = [x for _, x in wk]
-    out = []
-    for i in range(len(p)):
-        if i < 39:
-            out.append(0)
-            continue
-        a, b = sum(p[i - 9:i + 1]) / 10, sum(p[i - 39:i + 1]) / 40
-        out.append(1 if p[i] > a > b else -1 if p[i] < a < b else 0)
-    return out
+def trends(daily, wk):
+    """50일·200일 평균으로 본 흐름(매주 마지막 날 기준): 1 상승, 0 정체, -1 하락."""
+    p, at, s50, s200 = [x for _, x in daily], {}, 0.0, 0.0
+    for i, (d, x) in enumerate(daily):
+        s50 += x - (p[i - 50] if i >= 50 else 0)
+        s200 += x - (p[i - 200] if i >= 200 else 0)
+        if i < 199:
+            at[d] = 0
+        else:
+            m, l = s50 / 50, s200 / 200
+            at[d] = 1 if x > m > l else -1 if x < m < l else 0
+    return [at[d] for d, _ in wk]
 
 
 def band_name(t):
@@ -156,7 +157,7 @@ def odds(wk, tp, tr):
             use, trend_used = near, False
         a, b = summary([fwd[i] for i in use]), summary([fwd[i] for i in cand])
         cases = len(separate(use))
-        r = {"n": cases, "w": len(use), "trend": trend_used, "base": b, "m": use}
+        r = {"n": cases, "w": len(use), "trend": trend_used, "base": b, "m": use, "from": str(wk[cand[0]][0])}
         if a:
             r.update(a)
         if cases < MIN_CASES:
@@ -221,7 +222,7 @@ def shift(d, y):
 
 def analyse(daily):
     wk = weekly(daily)
-    tp, tr = temps(wk), trends(wk)
+    tp, tr = temps(wk), trends(daily, wk)
     o = odds(wk, tp, tr)
     row = stats(daily)
     row.update(t=None if tp[-1] is None else round(tp[-1], 1), band=band_name(tp[-1]), tr=tr[-1],

@@ -132,7 +132,7 @@ ${a.lev?`<div class="note"><b>하루 ${a.lev}배 상품입니다.</b> 오르내�
 <div class="op"><div class="card thermo">${thermo(v.t)}<div><strong style="font-size:20px">${v.t==null?'':`${v.band} ${Math.round(v.t)}`}</strong><div class="sub">흐름 ${tr(v.tr)}</div></div></div>
 <div class="card"><div class="sub">과거 통계로 본 ${hn}</div><div class="verdict ${VT[o.v][0]}">${o.v==='few'?'사례 부족, 판단 안 함':VT[o.v][1]}</div><p>${why}</p>
 ${ok?`<div class="tiles"><div><span class="sub">오른 비율</span><strong>${Math.round(o.win*100)}%</strong><span class="sub">평소 ${Math.round(b.win*100)}%</span></div><div><span class="sub">손익비</span><strong>${o.ratio==null?'손실 없음':o.ratio>=10?'10 이상':o.ratio.toFixed(1)}</strong><span class="sub">평소 ${b.ratio==null?'–':b.ratio.toFixed(1)}</span></div><div><span class="sub">평균 결과</span><strong>${pc(o.ev,0)}</strong><span class="sub">평소 ${pc(b.ev,0)}</span></div><div><span class="sub">가장 나빴던 결과</span><strong>${pc(o.worst,0)}</strong><span class="sub">사례 ${o.n}번</span></div></div>
-<p class="sub" style="margin:14px 0 0">손익비 = 오른 경우 평균 ${pc(o.gain,0)} ÷ 내린 경우 평균 ${o.loss?pc(-o.loss,0):'없음'}. ${o.trend?'온도와 흐름이 모두 비슷했던 때만 셌습니다.':'흐름까지 같은 때가 적어 온도만 비슷한 때를 셌습니다.'}${o.v!=='few'&&o.n<10?' 사례가 10번 미만이라 신뢰도는 낮습니다.':''}</p>`:''}</div></div>
+<p class="sub" style="margin:14px 0 0">손익비 = 오른 경우 평균 ${pc(o.gain,0)} ÷ 내린 경우 평균 ${o.loss?pc(-o.loss,0):'없음'}. ${o.trend?'온도와 흐름이 모두 비슷했던 때만 셌습니다.':'흐름까지 같은 때가 적어 온도만 비슷한 때를 셌습니다.'}${o.v!=='few'&&o.n<10?' 사례가 10번 미만이라 신뢰도는 낮습니다.':''}</p>${o.from>'2008-09'?`<div class="note"><b>2008년 금융위기가 빠진 통계입니다.</b> 비교할 수 있는 기록이 ${o.from.slice(0,4)}년 ${+o.from.slice(5,7)}월부터라 그런 폭락은 확률에 들어가지 않았습니다.${o.ratio==null?' 손실 사례가 없다는 것도 안전하다는 뜻이 아닙니다.':''}</div>`:''}`:''}</div></div>
 <div class="card"><div class="bar" style="margin-top:0;justify-content:space-between"><h3 style="margin:0">가격과 온도</h3>${seg('cy',[[3,'3년'],[10,'10년'],[30,'전체']],S.cy)}</div><div class="legend"><span><i style="background:var(--s1)"></i>가격(배당 ${a.px?'미포함':'포함'}, 비율 눈금)</span><span><i style="background:var(--mark);height:8px"></i>지금과 비슷했던 때</span></div><div id="c1" class="chart"></div><h3 style="margin-top:20px">온도 흐름</h3><div id="c2" class="chart"></div></div>
 <div class="card"><h3>기록</h3><div class="scroll"><table><thead><tr><th>기간</th><th>1년</th><th>3년(연)</th><th>5년(연)</th><th>전체 연평균</th><th>평범한 해 하락</th><th>최대 낙폭</th></tr></thead><tbody><tr><td>${v.yrs}년</td><td>${cp(v.r1)}</td><td>${cp(v.r3)}</td><td>${cp(v.r5)}</td><td>${cp(v.cagr)}</td><td>${pc(v.ydd)}</td><td>${pc(v.mdd)}</td></tr></tbody></table></div></div>`}
 
@@ -170,11 +170,11 @@ line($('#c3'),xs.map(d=>d.slice(0,4)+'-'+d.slice(4)),ser,{end:1,h:300,label:'지
 
 const vHow=()=>`<h2>계산 방법</h2><div class="card"><dl>
 <dt style="margin-top:0">온도 (0~100)</dt><dd>50에서 시작합니다. 최근 1·3·5년 수익률이 그 자산의 장기 평균보다 높으면 올리고, 고점에서 많이 빠질수록 최대 30까지 내립니다. 끝값에 몰리지 않게 0~100 사이로 완만하게 줄입니다. 자산마다 평소 출렁이는 폭이 달라 그 폭으로 나눠 맞췄습니다. 기업 이익, 금리, 뉴스는 들어가지 않습니다.</dd>
-<dt>흐름</dt><dd>주간 가격이 10주 평균과 40주 평균보다 모두 위면 상승, 모두 아래면 하락, 그 밖은 정체입니다.</dd>
+<dt>흐름</dt><dd>가격이 50일 평균보다 위이고 50일 평균이 200일 평균보다 위면 상승, 둘 다 반대면 하락, 그 밖은 정체입니다.</dd>
 <dt>오른 비율과 손익비</dt><dd>온도 차이가 10 이내이고 흐름이 같았던 과거 주를 모두 찾아, 6개월·1년·3년 뒤 결과를 셉니다. 손익비는 오른 경우의 평균 수익을 내린 경우의 평균 손실로 나눈 값입니다. 과거의 온도는 그때까지의 자료만으로 계산합니다.</dd>
 <dt>유리·불리 판정</dt><dd>오른 비율이 평소보다 5%포인트 이상 높고 평균 결과도 평소보다 좋으면 "평소보다 유리"입니다. 둘 다 나쁘거나 평균 결과가 0 이하면 "평소보다 불리", 나머지는 "평소와 비슷"입니다.</dd>
-<dt>사례 수</dt><dd>붙어 있는 주는 결과가 거의 같아서, 비교 기간만큼 떨어진 것만 1번으로 셉니다. 5번 미만이면 판정하지 않습니다.</dd>
-<dt>부동산 온도</dt><dd>최근 3년 상승률이 그 지역 과거에서 몇 번째인지와, 전세가율이 과거보다 얼마나 낮은지를 반씩 섞습니다. 아파트는 큰 흐름이 과거에 몇 번 없어 오른 비율과 손익비는 계산하지 않습니다.</dd>
+<dt>사례 수</dt><dd>붙어 있는 주는 결과가 거의 같아서, 비교 기간만큼 떨어진 것만 1번으로 셉니다. 5번 미만이면 판정하지 않습니다. 온도 계산에 3년치 기록이 필요해서 상장 뒤 3년은 비교에서 빠집니다.</dd>
+<dt>부동산 온도</dt><dd>최근 3년 상승률이 그 지역 과거에서 몇 번째인지와, 전세가율이 과거보다 얼마나 낮은지를 반씩 섞습니다. 아파트는 큰 흐름이 과거에 몇 번 없어 오른 비율과 손익비는 계산하지 않습니다. 최대 낙폭은 KB 기록이 있는 전체 기간 기준입니다.</dd>
 <dt>가격 기준</dt><dd>ETF는 배당을 다시 투자한 값입니다. 대부분의 지수는 배당이 빠져 있어 실제 수익보다 낮게 나옵니다. VOO의 상장 전 기간은 같은 지수를 따르는 SPY로 이었습니다. 수수료, 세금, 환전 비용은 뺐습니다.</dd>
 <dt>한계</dt><dd>과거에 살아남은 지수만 모았고, 지난 20여 년은 미국 주식이 유난히 좋았던 기간입니다. 그래서 확률이 실제보다 좋게 나올 수 있습니다.</dd></dl></div>`;
 
