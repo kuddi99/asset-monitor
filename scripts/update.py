@@ -371,7 +371,7 @@ def main():
     os.makedirs(os.path.join(OUT, "p"))
     ticks = json.load(open(os.path.join(ROOT, "scripts", "tickers.json"), encoding="utf-8"))
     now = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
-    raw, fails, ok = {}, [], 0
+    raw, fails, ok, t0 = {}, [], 0, time.time()
 
     def fetch(sym):
         if sym not in raw:
@@ -409,19 +409,22 @@ def main():
             dump(f"p/{t['id']}.json", out)
             rows.append(row); ok += 1
         except Exception as e:
-            print("실패", t["id"], e)
+            print(f"실패 {time.time() - t0:.0f}초", t["id"], e)
             fails.append(t["id"])
+            if ok == 0 and len(fails) >= 6:
+                break   # 처음부터 계속 실패하면 접속 자체가 막힌 것
             old, det = prev_rows.get(t["id"]), previous(f"p/{t['id']}.json")
             if old and det:
                 dump(f"p/{t['id']}.json", det)
                 rows.append(old)
-    if ok < len(ticks) * .5:
-        sys.exit(f"시세를 {ok}/{len(ticks)}개만 받아 갱신을 중단합니다. 기존 사이트는 그대로 유지됩니다.")
     try:
         re = realestate(); re["ok"] = now
+        print(f"부동산 받음 {time.time() - t0:.0f}초")
     except Exception as e:
         print("부동산 실패", e); fails.append("부동산")
         re = previous("re.json") or {"regions": []}
+    if ok < len(ticks) * .5:
+        sys.exit(f"시세를 {ok}/{len(ticks)}개만 받아 갱신을 중단합니다. 기존 사이트는 그대로 유지됩니다.")
     dump("re.json", re)
     dump("index.json", {"at": now, "sample": SAMPLE, "fails": fails, "assets": rows})
     print(f"완료: 시세 {ok}/{len(ticks)}, 부동산 {len(re['regions'])}개 지역, 실패 {fails}")
