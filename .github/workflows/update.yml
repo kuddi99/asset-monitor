@@ -1,0 +1,43 @@
+name: 시세 갱신과 배포
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: "30 22 * * *"   # 한국 시간 매일 07:30 (미국 장 마감 뒤)
+    - cron: "30 8 * * 1-5"  # 한국 시간 평일 17:30 (한국 장 마감 뒤)
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+        id: pages
+      - run: python3 scripts/update.py
+        env:
+          PREV_URL: ${{ steps.pages.outputs.base_url }}
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - uses: actions/deploy-pages@v4
+        id: deploy
+      # 저장소에 60일 동안 변화가 없으면 예약 실행이 꺼지므로 한 달에 한 번 날짜만 기록한다
+      - name: 예약 실행 유지
+        run: |
+          m=$(date -u +%Y-%m)
+          if [ "$(cat .last-month 2>/dev/null)" != "$m" ]; then
+            echo "$m" > .last-month
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add .last-month && git commit -m "예약 실행 유지 $m" && git push
+          fi
