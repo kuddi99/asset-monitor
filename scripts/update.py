@@ -16,6 +16,7 @@ UA = {"User-Agent": "asset-monitor/1.0 (+https://github.com/kuddi99/asset-monito
 YEAR = 52
 HORIZONS = {"6m": 26, "1y": 52, "3y": 156}
 BAND = 10          # 온도 차이가 이 안이면 '비슷한 때'
+PACE = 4           # 시세 요청 사이 간격(초)
 MIN_CASES = 5      # 서로 겹치지 않는 사례가 이보다 적으면 판단하지 않음
 
 
@@ -376,8 +377,8 @@ def main():
 
     def fetch(sym):
         if sym not in raw:
+            time.sleep(PACE)   # 몰아서 요청하면 야후가 몇 분간 거절한다
             raw[sym] = yahoo(sym)
-            time.sleep(1)
         return raw[sym]
 
     prev = previous("index.json") or {}
@@ -391,7 +392,11 @@ def main():
         except Exception as e:
             print("환율 실패", e)
     rows = []
-    for k, t in enumerate(ticks):
+    order = {t["id"]: k for k, t in enumerate(ticks)}
+    todo, second = list(ticks), []
+    while todo:
+        t = todo.pop(0)
+        k, again = order[t["id"]], t["id"] in second
         meta = {a: t[a] for a in ("id", "n", "k", "lev", "base", "px", "core") if a in t}
         try:
             if SAMPLE:
@@ -411,13 +416,21 @@ def main():
             rows.append(row); ok += 1
         except Exception as e:
             print(f"실패 {time.time() - t0:.0f}초", t["id"], e)
+            if not again:
+                second.append(t["id"])
+                if ok == 0 and len(second) >= 6:
+                    fails = [x["id"] for x in ticks]
+                    break   # 처음부터 계속 실패하면 접속 자체가 막힌 것
+                todo.append(t)   # 맨 뒤에서 한 번 더 시도
+                if len(todo) == len(second):
+                    time.sleep(120)
+                continue
             fails.append(t["id"])
-            if ok == 0 and len(fails) >= 6:
-                break   # 처음부터 계속 실패하면 접속 자체가 막힌 것
             old, det = prev_rows.get(t["id"]), previous(f"p/{t['id']}.json")
             if old and det:
                 dump(f"p/{t['id']}.json", det)
                 rows.append(old)
+    rows.sort(key=lambda r: order.get(r["id"], 999))
     try:
         re = realestate(); re["ok"] = now
         print(f"부동산 받음 {time.time() - t0:.0f}초")
