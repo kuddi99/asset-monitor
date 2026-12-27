@@ -11,7 +11,8 @@ SITE = os.path.join(ROOT, "site")
 OUT = os.path.join(SITE, "data")
 SAMPLE = "--sample" in sys.argv
 PREV = os.environ.get("PREV_URL", "").rstrip("/")   # 받기에 실패하면 이전에 올린 자료를 재사용
-UA = {"User-Agent": "Mozilla/5.0 (X11; Linux x64) AppleWebKit/537.36 Chrome/130 Safari/537.36"}
+# 브라우저인 척하면 야후가 거절한다. 프로그램임을 그대로 밝힌다.
+UA = {"User-Agent": "asset-monitor/1.0 (+https://github.com/kuddi99/asset-monitor)"}
 YEAR = 52
 HORIZONS = {"6m": 26, "1y": 52, "3y": 156}
 BAND = 10          # 온도 차이가 이 안이면 '비슷한 때'
@@ -376,7 +377,7 @@ def main():
     def fetch(sym):
         if sym not in raw:
             raw[sym] = yahoo(sym)
-            time.sleep(.6)
+            time.sleep(1)
         return raw[sym]
 
     prev = previous("index.json") or {}
